@@ -78,3 +78,25 @@ The generated Excel file contains one row per image:
 | Serial Number | Detected 15-digit number (empty if not found) |
 | Status | `Success`, `No text detected`, or the error message |
 | Processing Date | Timestamp of processing |
+
+## Benchmark exact OCR accuracy
+
+Use a **local, non-sensitive** set of labeled images. Put a UTF-8 CSV next to the images (or above their subfolders), with relative paths and these headers:
+
+```csv
+image,phone,serial
+sample-1.png,0000123456,000001234567890
+```
+
+Keep labels as text so leading zeros survive. Each row needs both a 10-digit phone and a 15-digit serial. Use synthetic or otherwise non-sensitive numbers; do not commit a labeled dataset or share the default Excel OCR logs/output. The benchmark reports aggregate counts only, without saving per-image predictions, paths, or labels.
+
+```bash
+# Optional: generate only a smoke-test set with fake numbers (requires Pillow).
+python generate_benchmark_fixture.py benchmark-data
+python benchmark.py benchmark-data/labels.csv --device cpu
+
+# Run metric and CLI tests without the Paddle model or an image dataset.
+python -m unittest -v test_benchmark.py
+```
+
+Phone, serial, and both-fields exact accuracy each use **all labeled images** as the denominator, including OCR errors and no-text cases. A single wrong digit fails that field; common separators and digit glyph variants do not. Publish the sample size, model/dependency versions, device, and a description of the non-sensitive dataset alongside any score. The three generated cards only exercise the workflow; they are not evidence of accuracy on real SIM cards.
