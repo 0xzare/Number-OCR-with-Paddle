@@ -46,7 +46,13 @@ def get_ocr(lang: str = DEFAULT_LANG, device: str = DEFAULT_DEVICE):
     """
     from paddleocr import PaddleOCR
 
-    return PaddleOCR(lang=lang, device=device, use_angle_cls=True)
+    # PaddleOCR 2.x uses use_gpu and gpu_id rather than the device keyword.
+    if device == "cpu":
+        return PaddleOCR(lang=lang, use_gpu=False, use_angle_cls=True)
+    match = re.fullmatch(r"gpu:([0-9]+)", device)
+    if not match:
+        raise ValueError('device must be "cpu" or "gpu:<index>"')
+    return PaddleOCR(lang=lang, use_gpu=True, gpu_id=int(match[1]), use_angle_cls=True)
 
 
 def find_numeric_elements(texts) -> tuple[str | None, str | None]:
